@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>每日提现打卡路线</title>
+<style>
+  :root {
+    --bg: #f5f6f8;
+    --card: #ffffff;
+    --ink: #1f2937;
+    --muted: #6b7280;
+    --line: #e5e7eb;
+    --accent: #ea580c;
+    --accent-soft: #fff7ed;
+    --ok: #15803d;
+    --ok-soft: #f0fdf4;
+    --warn: #b45309;
+    --warn-soft: #fffbeb;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 16px 14px 60px; }
+
+  header {
+    background: linear-gradient(135deg, #1f2937, #374151);
+    color: #fff;
+    border-radius: 16px;
+    padding: 20px 20px 18px;
+    margin-bottom: 16px;
+  }
+  .h-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  h1 { margin: 0; font-size: 21px; letter-spacing: .3px; }
+  .sub { color: #d1d5db; font-size: 12px; margin-top: 4px; }
+  .streak { background: rgba(255,255,255,.12); border-radius: 10px; padding: 6px 10px; font-size: 12px; white-space: nowrap; }
+  .streak b { color: #fdba74; font-size: 16px; }
+  .progress-row { display: flex; justify-content: space-between; font-size: 12px; color: #e5e7eb; margin: 16px 0 6px; }
+  .bar { height: 8px; background: rgba(255,255,255,.18); border-radius: 99px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; width: 0; background: #fb923c; border-radius: 99px; transition: width .25s ease; }
+  .h-note { font-size: 11px; color: #9ca3af; margin-top: 12px; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 12px;
+  }
+  .card.done { border-color: #bbf7d0; }
+  .c-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .num {
+    width: 28px; height: 28px; border-radius: 9px; flex: none;
+    background: var(--ink); color: #fff; font-size: 14px; font-weight: 700;
+    display: grid; place-items: center;
+  }
+  .card.done .num { background: var(--ok); }
+  .c-title { font-size: 16px; font-weight: 700; flex: 1; min-width: 0; }
+  .tag { font-size: 11px; color: var(--muted); background: #f3f4f6; border-radius: 6px; padding: 2px 7px; white-space: nowrap; }
+  .route {
+    font-size: 13px; color: #374151; background: #f9fafb;
+    border-left: 3px solid var(--accent); padding: 8px 10px; border-radius: 0 8px 8px 0;
+    margin-bottom: 10px;
+  }
+  .route b { color: var(--accent); }
+  ul.tasks { list-style: none; margin: 0; padding: 0; }
+  ul.tasks li { border-top: 1px dashed var(--line); }
+  ul.tasks li:first-child { border-top: none; }
+  label.task {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 10px 2px; cursor: pointer; font-size: 14px;
+  }
+  label.task input { width: 20px; height: 20px; margin: 1px 0 0; flex: none; accent-color: var(--ok); cursor: pointer; }
+  label.task.checked span { color: var(--muted); text-decoration: line-through; }
+  .cash {
+    margin-top: 10px; background: var(--accent-soft); border: 1px solid #fed7aa;
+    border-radius: 9px; padding: 9px 11px; font-size: 13px; color: #9a3412;
+  }
+  .cash b { color: var(--accent); }
+  .tip { margin-top: 8px; font-size: 12px; color: var(--warn); background: var(--warn-soft); border-radius: 8px; padding: 7px 10px; }
+  .optional { opacity: .92; }
+
+  section.title { font-size: 13px; font-weight: 700; color: var(--muted); margin: 22px 4px 10px; letter-spacing: .5px; }
+
+  .ledger .row { display: flex; gap: 8px; align-items: center; }
+  .ledger input[type=number] {
+    flex: 1; min-width: 0; font-size: 16px; padding: 10px 12px;
+    border: 1px solid var(--line); border-radius: 9px; background: #f9fafb; color: var(--ink);
+  }
+  button {
+    font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+    border: none; border-radius: 9px; padding: 10px 15px;
+  }
+  .btn-main { background: var(--accent); color: #fff; }
+  .btn-ghost { background: #f3f4f6; color: var(--muted); font-size: 12px; padding: 7px 11px; }
+  .stats { display: flex; gap: 8px; margin-top: 12px; }
+  .stat { flex: 1; background: #f9fafb; border: 1px solid var(--line); border-radius: 10px; padding: 10px; text-align: center; }
+  .stat span { display: block; font-size: 11px; color: var(--muted); }
+  .stat b { font-size: 18px; color: var(--ink); }
+  .stat.total b { color: var(--ok); }
+  .entries { list-style: none; margin: 10px 0 0; padding: 0; font-size: 12px; color: var(--muted); }
+  .entries li { display: flex; justify-content: space-between; border-top: 1px solid var(--line); padding: 6px 2px; }
+  .entries li b { color: var(--ok); }
+
+  .rules { margin: 0; padding-left: 18px; font-size: 13px; color: #374151; }
+  .rules li { margin-bottom: 8px; }
+  .rules b { color: var(--ink); }
+  footer { text-align: center; font-size: 11px; color: var(--muted); margin-top: 24px; }
+  @media (max-width: 420px) { .tag { display: none; } h1 { font-size: 19px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="h-top">
+    <div>
+      <h1>每日提现打卡路线</h1>
+      <div class="sub" id="today">—</div>
+    </div>
+    <div class="streak">连续 <b id="streak">0</b> 天</div>
+  </div>
+  <div class="progress-row"><span>今日进度</span><span id="ptext">0 / 0</span></div>
+  <div class="bar"><i id="pfill"></i></div>
+  <div class="h-note">只留能提现到微信 / 支付宝的入口 · 勾选按天自动重置 · 数据只存本机浏览器</div>
+</header>
+
+<section class="title">主线 · 按顺序走完</section>
+
+<article class="card" data-card>
+  <div class="c-head"><div class="num">1</div><div class="c-title">网易云音乐</div><span class="tag">2–3 分钟 · 0.3 元起提</span></div>
+  <div class="route"><b>入口</b>：左上角三条杠 → 我的云贝</div>
+  <ul class="tasks">
+    <li><label class="task"><input type="checkbox" data-id="wy-sign"> <span>签到（看广告翻倍）</span></label></li>
+    <li><label class="task"><input type="checkbox" data-id="wy-open"> <span>打开应用领云贝（停留 6–8 秒）</span></label></li>
+    <li><label class="task"><input type="checkbox" data-id="wy-video"> <span>看视频赚云贝（低于 100 云贝就停）</span></label></li>
+    <li><label class="task"><input type="checkbox" data-id="wy-welfare"> <span>顶部【福利】→「领 1999 云贝」</span></label></li>
+    <li><label class="task"><input type="checkbox" data-id="wy-cash"> <span>回「云贝收益」看可提现金额，够就提支付宝</span></label></li>
+  </ul>
+  <div class="cash"><b>提现</b>：1 万云贝 ≈ 1 元，0.3 元起提（另有 0.5 / 1 / 5 / 15 / 25 元档，额度随机）</div>
+  <div class="tip">实名必需，部分账号触发人脸核验；档位随机且限量，大额要蹲「限时秒杀」；云贝有有效期，别攒着。另：2026 年 8 月有用户提现后被按「连续性劳务报酬」申报个税，金额大可留意个税 App。</div>
+</article>
+
+<article class="card" data-card>
+  <div class="c-head"><div class="num">2</div><div class="c-title">快手极速版</div><span class="tag">2 分钟 · 1 元起提</span></div>
+  <div class="route"><b>入口</b>：底部「去赚钱」</div>
+  <ul class="tasks">
+    <li><label class="task"><input type="checkbox" data-id="ks-sign"> <span>签到</span></label></li>
+    <li><label class="task"><input type="checkbox" data-id="ks-box"> <span>开宝箱</span></label></li>
+    <li><label class="task"><input type="checkbox" data-id="ks-video"> <span>刷视频（约 3 万金币 / 天封顶）</span></label></li>
+    <li><label class="task"><input type="checkbox" data-id="ks-cash"> <span>满 1 元提微信 / 支付宝</span></label></li>
+  </ul>
+  <div class="cash"><b>提现</b>：1 万金币 ≈ 1 元，1 元起，每天最多 3 次，24 小时内到账</div>
+</article>
+
+<article class="card" data-card>
+  <div class="c-head"><div class="num">3</div><div class="c-title">百度极速版</div><span class="tag">1 分钟 · 0.3 元不限份额</span></div>
+  <div class="route"><b>入口</b>：首页「立即赚钱」</div>
+  <ul class="tasks">
+    <li><label class="task"><input type="checkbox" data-id="bd-sign"> <span>签到</span></label></li>
+    <li><label class="task"><input type="checkbox" data-id="bd-03"> <span>领 0.3 元档（不限份额）</span></label></li>
+    <li><label class="task"><input type="checkbox" data-id="bd-12"> <span>顺手看一眼 12:00 的大额档（可选）</span></label></li>
+  </ul>
+  <div class="cash"><b>提现</b>：1 万金币 ≈ 1 元，每天仅 1 次；大额档每天 12:00 先到先得，当月上限 800 元</div>
+</article>
+
+<article class="card" data-card>
+  <div class="c-head"><div class="num">4</div><div class="c-title">抖音极速版</div><span class="tag">2 分钟 · 0.3 / 0.5 元档</span></div>
+  <div class="route"><b>入口</b>：左上角「来赚钱」</div>
+  <ul class="tasks">
+    <li><label class="task"><input type="checkbox" data-id="dy-sign"> <span>签到</span></label></li>
+    <li><label class="task"><input type="checkbox" data-id="dy-box"> <span>开宝箱</span></label></li>
+    <li><label class="task"><input type="checkbox" data-id="dy-video"> <span>刷视频</span></label></li>
+    <li><label class="task"><input type="checkbox" data-id="dy-cash"> <span>提现（每天 1 次，单笔 ≤30 元）</span></label></li>
+  </ul>
+  <div class="cash"><b>提现</b>：1 万金币 ≈ 1 元（浮动）</div>
+  <div class="tip">23:00 – 次日 11:00 为维护窗口，别这时候提。</div>
+</article>
+
+<section class="title">加码站 · 有空再开</section>
+
+<article class="card optional" data-card>
+  <div class="c-head"><div class="num">5</div><div class="c-title">头条 / 番茄 / 七猫</div><span class="tag">2 分钟 · 可选</span></div>
+  <div class="route"><b>入口</b>：今日头条极速版「赚钱」 · 番茄免费小说 / 七猫「福利中心」</div>
+  <ul class="tasks">
+    <li><label class="task"><input type="checkbox" data-id="tt-sign"> <span>今日头条极速版签到（3.3 万金币 ≈ 1 元，新人 1 元）</span></label></li>
+    <li><label class="task"><input type="checkbox" data-id="fan-sign"> <span>番茄免费小说 / 畅听签到（微信 2 元需连签 7 天）</span></label></li>
+    <li><label class="task"><input type="checkbox" data-id="qm-sign"> <span>七猫免费小说签到（1 元起提）</span></label></li>
+  </ul>
+  <div class="tip">头条常规档 15–20 元，审核约 24 小时 + 3–5 天到账；别为凑大额硬刷。</div>
+</article>
+
+<article class="card">
+  <div class="c-head"><div class="num">✓</div><div class="c-title">收尾 · 30 秒</div></div>
+  <ul class="tasks">
+    <li><label class="task"><input type="checkbox" data-id="end-cash"> <span>把各家「可提现金额」扫一遍，够门槛就提，一分别攒</span></label></li>
+    <li><label class="task"><input type="checkbox" data-id="end-log"> <span>在下面记一下今天实际提现了多少钱</span></label></li>
+  </ul>
+</article>
+
+<section class="title">提现记账 · 只存本机</section>
+<article class="card ledger">
+  <div class="row">
+    <input type="number" id="amount" placeholder="今日提现金额（元）" min="0" step="0.01" inputmode="decimal">
+    <button class="btn-main" id="add">记一笔</button>
+    <button class="btn-ghost" id="reset">重置今日</button>
+  </div>
+  <div class="stats">
+    <div class="stat"><span>今日</span><b id="sum-day">¥0.00</b></div>
+    <div class="stat"><span>本月</span><b id="sum-month">¥0.00</b></div>
+    <div class="stat total"><span>累计</span><b id="sum-all">¥0.00</b></div>
+  </div>
+  <ul class="entries" id="entries"></ul>
+</article>
+
+<section class="title">保底规则</section>
+<article class="card">
+  <ol class="rules">
+    <li><b>只提 0.3 / 1 / 5 元小档</b>：别为凑 15 / 20 / 30 元硬刷，后期汇率和发放量都会变差，投入产出比为负。</li>
+    <li><b>实名 + 本人微信 / 支付宝，单设备单账号</b>：云手机、多开、脚本一律风控，金币作废、余额清零。</li>
+    <li><b>红果短剧 2026-12-31 前全面下线金币</b>，有余额尽快提；<b>酷狗音乐</b>满 10 元、每月 15 号结算，不用每天管。</li>
+    <li><b>现实预期</b>：主线跑完老号约 1–4 元 / 天，新号头几天偏高。当顺手零花，别当副业。</li>
+    <li><b>只点官方 App 内入口</b>：积分清零短信里的链接一律不点，不索要验证码、不先付款。</li>
+  </ol>
+</article>
+
+<footer>数据仅保存在当前浏览器 localStorage，不上传任何服务器</footer>
+</div>
+
+<script>
+(function () {
+  var KEY = 'cashback_route_v1';
+  function todayKey(d) {
+    d = d || new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function load() {
+    try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { return {}; }
+  }
+  function save(s) { localStorage.setItem(KEY, JSON.stringify(s)); }
+
+  var state = load();
+  var tk = todayKey();
+  if (state.day !== tk) {
+    var yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    state.streak = (state.lastDone === todayKey(yesterday)) ? (state.streak || 0) + 1 : 0;
+    if (state.lastDone === tk) state.streak = state.streak || 1;
+    state.day = tk;
+    state.checked = {};
+    save(state);
+  }
+  if (!state.entries) state.entries = [];
+  if (typeof state.streak !== 'number') state.streak = 0;
+
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('input[data-id]'));
+  var ptext = document.getElementById('ptext');
+  var pfill = document.getElementById('pfill');
+  document.getElementById('today').textContent = tk + ' · 照着顺序点，别漏';
+  document.getElementById('streak').textContent = state.streak;
+
+  function renderProgress() {
+    var done = boxes.filter(function (b) { return b.checked; }).length;
+    ptext.textContent = done + ' / ' + boxes.length;
+    pfill.style.width = (boxes.length ? done / boxes.length * 100 : 0) + '%';
+    var cards = document.querySelectorAll('[data-card]');
+    Array.prototype.forEach.call(cards, function (c) {
+      var all = c.querySelectorAll('input[data-id]');
+      var checked = c.querySelectorAll('input[data-id]:checked');
+      c.classList.toggle('done', all.length > 0 && all.length === checked.length);
+    });
+    var allDone = done === boxes.length && boxes.length > 0;
+    if (allDone && state.lastDone !== tk) {
+      state.lastDone = tk;
+      state.streak = (state.streak || 0) + 1;
+      document.getElementById('streak').textContent = state.streak;
+    }
+    save(state);
+  }
+
+  boxes.forEach(function (b) {
+    b.checked = !!state.checked[b.dataset.id];
+    b.addEventListener('change', function () {
+      state.checked[b.dataset.id] = b.checked;
+      b.closest('label').classList.toggle('checked', b.checked);
+      renderProgress();
+    });
+    if (b.checked) b.closest('label').classList.add('checked');
+  });
+  renderProgress();
+
+  function money(n) { return '¥' + Number(n).toFixed(2); }
+  function renderLedger() {
+    var day = 0, month = 0, all = 0;
+    var prefix = tk.slice(0, 7);
+    state.entries.forEach(function (e) {
+      var v = Number(e.v) || 0;
+      all += v;
+      if (e.d === tk) day += v;
+      if (e.d.slice(0, 7) === prefix) month += v;
+    });
+    document.getElementById('sum-day').textContent = money(day);
+    document.getElementById('sum-month').textContent = money(month);
+    document.getElementById('sum-all').textContent = money(all);
+    var ul = document.getElementById('entries');
+    ul.innerHTML = '';
+    state.entries.slice(-10).reverse().forEach(function (e) {
+      var li = document.createElement('li');
+      var a = document.createElement('span'); a.textContent = e.d;
+      var b = document.createElement('b'); b.textContent = '+' + money(e.v);
+      li.appendChild(a); li.appendChild(b); ul.appendChild(li);
+    });
+  }
+  renderLedger();
+
+  document.getElementById('add').addEventListener('click', function () {
+    var inp = document.getElementById('amount');
+    var v = parseFloat(inp.value);
+    if (!isFinite(v) || v <= 0) { inp.focus(); return; }
+    state.entries.push({ d: tk, v: v });
+    inp.value = '';
+    save(state);
+    renderLedger();
+  });
+  document.getElementById('amount').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') document.getElementById('add').click();
+  });
+  document.getElementById('reset').addEventListener('click', function () {
+    state.checked = {};
+    boxes.forEach(function (b) { b.checked = false; b.closest('label').classList.remove('checked'); });
+    save(state);
+    renderProgress();
+  });
+})();
+</script>
+</body>
+</html>
